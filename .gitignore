@@ -1,0 +1,5 @@
+# Compiled JavaScript
+dist/
+
+# Environment variables and secrets
+.env
