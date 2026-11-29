@@ -1,5 +1,8 @@
 import express, { type Application, type Request, type Response } from "express";
 import cors from 'cors'
+import { authRoute, } from "./modules/auth/auth.route";
+import { globalErrorHandler } from './middleware/globalErrorHandler';
+
 
 
 
@@ -14,6 +17,10 @@ app.use(cors(corsOptions))
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use("/api/v1/auth",authRoute);
+
+
+
 
 
 app.get("/", (req: Request, res: Response) => {
@@ -23,6 +30,8 @@ app.get("/", (req: Request, res: Response) => {
     author: "Arnob",
   });
 });
+app.use(globalErrorHandler)
+ 
 
 export default app
 

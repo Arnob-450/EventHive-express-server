@@ -4,6 +4,8 @@ export interface IUser {
   email: string;
   password: string;
   role: "attendee" | "organizer";
+  created_at: Date;
+  updated_at: Date;
 }
 export interface ISignup {
   name: string;
