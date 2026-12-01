@@ -4,7 +4,7 @@ import sendResponse from "../../utils/sentResponce";
 
 const registerUser = async (req: Request, res: Response) => {
   try {
-    const result = await authService.registerUserIntoDB(req.body);
+    const result = await authService.registerUserIntoDB(req.body,);
     sendResponse(res, {
       statusCode: 201,
       success: true,
