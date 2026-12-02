@@ -1,8 +1,19 @@
 # EventHive – Event & Ticket Booking Platform
 
-EventHive is a backend-based Event and Ticket Booking Platform built with **Node.js, Express.js, TypeScript, and PostgreSQL**. It allows users to create and manage events, browse available events, book tickets, and manage their bookings through RESTful APIs.
+EventHive is a backend-based Event and Ticket Booking Platform built with **Node.js, Express.js, TypeScript, and PostgreSQL**. It provides RESTful APIs that allow users to create and manage events, browse available events, book tickets, and manage their bookings.
 
-The platform supports two types of users: **Attendees** and **Organizers**, with role-based access control to ensure secure access to different features.
+The platform supports two types of users: **Attendees** and **Organizers**. It uses JWT authentication and Role-Based Access Control (RBAC) to ensure secure access to different features.
+
+## Live Deployment
+
+**Live API URL:** https://eventhive-express-serrver.vercel.app/
+
+**API Base URL:**
+```text
+https://eventhive-express-serrver.vercel.app/api/v1
+```
+
+**GitHub Repository:** [Add your repository URL here]
 
 ## Features
 
@@ -10,12 +21,12 @@ The platform supports two types of users: **Attendees** and **Organizers**, with
 - User registration and login.
 - Password hashing using bcrypt.
 - JWT-based authentication.
-- Role-based access control (RBAC).
+- Role-Based Access Control (RBAC).
 - Support for Attendee and Organizer roles.
 
 ### Event Management
 - Organizers can create events.
-- View all available events.
+- Anyone can view available events.
 - Search events by keyword.
 - View event details by ID.
 - Organizers can update their own events.
@@ -23,13 +34,13 @@ The platform supports two types of users: **Attendees** and **Organizers**, with
 
 ### Booking Management
 - Authenticated users can book event tickets.
-- Prevent organizers from booking their own events.
+- Organizers cannot book their own events.
 - Check event availability before booking.
 - Automatically update available seats.
 - Users can view their own bookings.
 - Users can cancel their bookings.
 - Restore available seats after cancellation.
-- Use database transactions to maintain data consistency.
+- Database transactions maintain data consistency.
 
 ## Technologies Used
 
@@ -39,11 +50,13 @@ The platform supports two types of users: **Attendees** and **Organizers**, with
 | Express.js | Backend framework |
 | TypeScript | Type safety |
 | PostgreSQL | Relational database |
-| pg | PostgreSQL database connection |
-| bcryptjs | Password hashing |
+| pg | PostgreSQL connection and queries |
+| bcrypt / bcryptjs | Password hashing |
 | jsonwebtoken | JWT authentication |
 | dotenv | Environment variable management |
 | cors | Cross-origin resource sharing |
+| tsx | Development server |
+| tsup | TypeScript build tool |
 
 ## Project Structure
 
@@ -59,7 +72,9 @@ EventHive/
 │   │   └── booking/
 │   ├── middleware/
 │   ├── utils/
+│   ├── app.ts
 │   └── server.ts
+├── dist/
 ├── .env
 ├── .env.example
 ├── .gitignore
@@ -99,7 +114,7 @@ JWT_SECRET=your_secret_key
 JWT_EXPIRES_IN=1d
 ```
 
-Replace the placeholder values with your actual configuration.
+Replace the placeholder values with your actual PostgreSQL connection string and JWT secret.
 
 ### 5. Run the Development Server
 
@@ -107,18 +122,49 @@ Replace the placeholder values with your actual configuration.
 npm run dev
 ```
 
-The server will start at:
+The development server will start at:
 
 ```text
 http://localhost:5000
 ```
 
+### 6. Build for Production
+
+```bash
+npm run build
+```
+
+### 7. Start the Production Server
+
+```bash
+npm start
+```
+
+## Environment Variables
+
+Create a `.env.example` file in the project root and include:
+
+```env
+PORT=5000
+DATABASE_URL=your_postgresql_connection_string
+JWT_SECRET=your_secret_key
+JWT_EXPIRES_IN=1d
+```
+
+**Important:** Never upload your actual `.env` file or database credentials to GitHub.
+
 ## API Documentation
 
-Base URL:
+### Base URL
 
+**Local:**
 ```text
 http://localhost:5000/api/v1
+```
+
+**Production:**
+```text
+https://eventhive-express-serrver.vercel.app/api/v1
 ```
 
 ### Authentication APIs
@@ -126,50 +172,125 @@ http://localhost:5000/api/v1
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
 | POST | `/auth/signup` | Register a new user | Public |
-| POST | `/auth/login` | Login user | Public |
+| POST | `/auth/login` | Login and receive an access token | Public |
+
+**Signup request body:**
+
+```json
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "password123",
+  "role": "attendee"
+}
+```
+
+The `role` can be `attendee` or `organizer`.
+
+**Login request body:**
+
+```json
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+```
 
 ### Event APIs
 
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
-| POST | `/events` | Create an event | Organizer |
+| POST | `/events` | Create a new event | Organizer |
 | GET | `/events` | Get all events | Public |
-| GET | `/events/:id` | Get event details | Public |
+| GET | `/events/:id` | Get event details by ID | Public |
 | PATCH | `/events/:id` | Update an event | Event Owner |
 | DELETE | `/events/:id` | Delete an event | Event Owner |
 
-**Search Events:**
+**Create event request body:**
+
+```json
+{
+  "title": "TypeScript Masterclass",
+  "description": "A practical TypeScript learning event.",
+  "category": "Technology",
+  "date": "2026-12-10T10:00:00.000Z",
+  "location": "Dhaka Tech Hub",
+  "total_seats": 100,
+  "price": 500
+}
+```
+
+**Search events:**
 
 ```http
 GET /api/v1/events?search=technology
 ```
+
+The search parameter is optional.
+
+**Update event:**
+
+```http
+PATCH /api/v1/events/:id
+```
+
+Send the event fields you want to update in the request body. Only the event owner can update the event.
+
+**Delete event:**
+
+```http
+DELETE /api/v1/events/:id
+```
+
+Only the event owner can delete an event. Events with confirmed bookings cannot be deleted.
 
 ### Booking APIs
 
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
 | POST | `/bookings` | Book event tickets | Authenticated |
-| GET | `/bookings` | Get user's bookings | Authenticated |
+| GET | `/bookings` | Get the logged-in user's bookings | Authenticated |
 | PATCH | `/bookings/:id/cancel` | Cancel a booking | Booking Owner |
+
+**Create booking request body:**
+
+```json
+{
+  "event_id": 1,
+  "tickets_booked": 2
+}
+```
+
+The system checks event availability and prevents users from booking more tickets than the available seats.
+
+**Cancel booking:**
+
+```http
+PATCH /api/v1/bookings/:id/cancel
+```
+
+The booking owner can cancel their booking. Available event seats are restored after successful cancellation.
 
 ## Authentication
 
 EventHive uses JSON Web Tokens (JWT) to authenticate users.
 
-For protected routes, include your access token in the request header:
+For protected endpoints, include the access token in the request header:
 
 ```http
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-The platform uses role-based authorization:
+### Role-Based Access Control
 
-- **Attendee:** Can browse events, book tickets, view bookings, and cancel their own bookings.
-- **Organizer:** Can create events and manage their own events. Organizers can also book other organizers' events.
+- **Attendee:** Can browse events, book tickets, view their bookings, and cancel their own bookings.
+- **Organizer:** Can create events and manage their own events. Organizers can also book events created by other organizers.
+
+Unauthorized requests are rejected based on authentication, role, and ownership checks.
 
 ## Response Format
 
-Successful API responses follow a consistent structure:
+Successful API responses follow this structure:
 
 ```json
 {
@@ -208,13 +329,17 @@ Database transactions are used during booking and cancellation operations to mai
 
 ## Security & Validation
 
-- Passwords are securely hashed using bcrypt.
+- Passwords are hashed using bcrypt.
 - JWT authentication protects private endpoints.
-- Role-based access control restricts unauthorized operations.
+- Role-Based Access Control restricts unauthorized operations.
 - Parameterized SQL queries help prevent SQL injection.
 - Input validation helps maintain data integrity.
 - Event ownership is checked before update and delete operations.
 - Database transactions help prevent inconsistent booking records.
+
+## Interview Video
+
+**Interview Video:** [Watch the EventHive Interview Video](https://drive.google.com/file/d/1l_1WEJoJmHbj0Kgx_PaOzhABtlFiT8mQ/view?usp=sharing)
 
 ## Author
 
