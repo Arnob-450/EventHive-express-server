@@ -1,6 +1,7 @@
 
 import { pool } from "../../config/db";
 import config from "../../config/env";
+import { createError } from "../../utils/createError";
 import type { ILogin, ISignup } from "./auth.interface";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken"
@@ -15,7 +16,7 @@ const registerUserIntoDB = async (payload: ISignup) => {
     [email],
   );
   if (user.rowCount !== 0) {
-    throw new Error("User already exist");
+    throw createError("User already exists", 409);
   }
   const result = await pool.query(
     `
@@ -35,18 +36,18 @@ const loginUserIntoDB = async (payload: ILogin) => {
     [email],
   );
   if(user.rowCount===0){
-    throw new Error("Invalid email or password")
+      throw createError("Invalid email or password", 401);
   }
   const matchPassword = await bcrypt.compare(password,user.rows[0].password)
   if(!matchPassword){
-    throw new Error("Invalid email or password")
+    throw createError("Invalid email or password", 401);
   }
   const jwtPayload={
     id: user.rows[0].id,
     role: user.rows[0].role
   }
   const accessToken = jwt.sign(jwtPayload, config.jwt_secret,{
-     expiresIn: "1d"
+     expiresIn:'1d'
   })
 
 

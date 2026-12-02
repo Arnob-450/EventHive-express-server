@@ -1,10 +1,12 @@
+
 import { type Request, type Response } from "express";
 import { authService } from "./auth.service";
 import sendResponse from "../../utils/sentResponce";
 
 const registerUser = async (req: Request, res: Response) => {
   try {
-    const result = await authService.registerUserIntoDB(req.body,);
+    const result = await authService.registerUserIntoDB(req.body);
+
     sendResponse(res, {
       statusCode: 201,
       success: true,
@@ -12,18 +14,11 @@ const registerUser = async (req: Request, res: Response) => {
       data: result.rows[0],
     });
   } catch (error: any) {
-    let statusCode = 500;
-
-    if (error.message === "User already exist") {
-      statusCode = 409;
-    } else if  (error.code === "23502") {
-      statusCode = 400;
-    }
     sendResponse(res, {
-      statusCode,
+      statusCode: error.statusCode || 500,
       success: false,
-      message: error?.message,
-      error: error,
+      message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };
@@ -39,18 +34,11 @@ const loginUser = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    let statusCode = 500;
-
-    if (error.message === "Invalid email or password") {
-      statusCode = 401;
-    } else if (error.code === "23502") {
-      statusCode = 400;
-    }
     sendResponse(res, {
-      statusCode,
+      statusCode: error.statusCode || 500,
       success: false,
-      message: error?.message,
-      error: error,
+      message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };

@@ -1,3 +1,4 @@
+
 import { type Request, type Response } from "express";
 import { eventService } from "./event.service";
 import sendResponse from "../../utils/sentResponce";
@@ -12,6 +13,7 @@ const createEvent = async (req: Request, res: Response) => {
     }
 
     const result = await eventService.createEventIntoDB(req.body, req.user.id);
+
     sendResponse(res, {
       statusCode: 201,
       success: true,
@@ -23,14 +25,18 @@ const createEvent = async (req: Request, res: Response) => {
       statusCode: error.statusCode || 500,
       success: false,
       message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };
+
 const getEvents = async (req: Request, res: Response) => {
-  const search =
-    typeof req.query.search === "string" ? req.query.search : undefined;
-  const result = await eventService.getEventsFromDB(search);
   try {
+    const search =
+      typeof req.query.search === "string" ? req.query.search : undefined;
+
+    const result = await eventService.getEventsFromDB(search);
+
     sendResponse(res, {
       statusCode: 200,
       success: true,
@@ -39,22 +45,26 @@ const getEvents = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     sendResponse(res, {
-      statusCode: 500,
-      success: true,
-      message: "Internal server Error",
+      statusCode: error.statusCode || 500,
+      success: false,
+      message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };
+
 const getEventByID = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
-      throw Object.assign(new Error("invalid id "), {
+      throw Object.assign(new Error("Invalid ID"), {
         statusCode: 400,
       });
     }
+
     const result = await eventService.getEventByIDFromDB(id);
+
     sendResponse(res, {
       statusCode: 200,
       success: true,
@@ -66,9 +76,11 @@ const getEventByID = async (req: Request, res: Response) => {
       statusCode: error.statusCode || 500,
       success: false,
       message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };
+
 const updateEvent = async (req: Request, res: Response) => {
   try {
     if (!req.user) {
@@ -76,12 +88,15 @@ const updateEvent = async (req: Request, res: Response) => {
         statusCode: 401,
       });
     }
+
     const id = Number(req.params.id);
+
     const result = await eventService.updateEventIntoDB(
       req.body,
       id,
       req.user.id,
     );
+
     sendResponse(res, {
       statusCode: 200,
       success: true,
@@ -93,9 +108,11 @@ const updateEvent = async (req: Request, res: Response) => {
       statusCode: error.statusCode || 500,
       success: false,
       message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };
+
 const deleteEvent = async (req: Request, res: Response) => {
   try {
     if (!req.user) {
@@ -103,8 +120,11 @@ const deleteEvent = async (req: Request, res: Response) => {
         statusCode: 401,
       });
     }
+
     const id = Number(req.params.id);
+
     const result = await eventService.deleteEventFromDB(id, req.user.id);
+
     if (result) {
       sendResponse(res, {
         statusCode: 200,
@@ -118,6 +138,7 @@ const deleteEvent = async (req: Request, res: Response) => {
       statusCode: error.statusCode || 500,
       success: false,
       message: error.message || "Internal Server Error",
+      errors: error.errors || null,
     });
   }
 };

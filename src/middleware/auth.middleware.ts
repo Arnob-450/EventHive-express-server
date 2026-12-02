@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from "express";
-import sendResponse from "../utils/sentResponce";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import config from "../config/env";
 import { pool } from "../config/db";
@@ -54,7 +53,7 @@ const auth = (...roles: Role[]) => {
         });
       }
       req.user = decode;
-      console.log("Decoded user:", decode);
+      // console.log("Decoded user:", decode);
       next();
     } catch (error: any) {
       return res.status(401).json({

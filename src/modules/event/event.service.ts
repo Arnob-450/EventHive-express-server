@@ -1,10 +1,12 @@
-import { pool } from "../../config/db";
-import type { IEvent, IUpdateEvent } from "./event.interface";
-import Request from "express";
 
-const createEventIntoDB = async (payload: IEvent, creatorId: Number) => {
+import { pool } from "../../config/db";
+import { createError } from "../../utils/createError";
+import type { IEvent, IUpdateEvent } from "./event.interface";
+
+const createEventIntoDB = async (payload: IEvent, creatorId: number) => {
   const { title, description, category, date, location, total_seats, price } =
     payload;
+
   if (
     !title?.trim() ||
     !description?.trim() ||
@@ -14,34 +16,34 @@ const createEventIntoDB = async (payload: IEvent, creatorId: Number) => {
     total_seats === undefined ||
     price === undefined
   ) {
-    throw Object.assign(new Error("All required fields must be provided"), {
-      statusCode: 400,
-    });
+    throw createError("Validation Error", 400, [
+      { field: "required_fields", message: "All required fields must be provided" },
+    ]);
   }
 
   if (!Number.isInteger(total_seats) || total_seats <= 0) {
-    throw Object.assign(new Error("Total seats must be a positive integer"), {
-      statusCode: 400,
-    });
+    throw createError("Validation Error", 400, [
+      { field: "total_seats", message: "Must be a positive integer" },
+    ]);
   }
 
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
-    throw Object.assign(
-      new Error("Price must be a valid non-negative number"),
-      { statusCode: 400 },
-    );
+    throw createError("Validation Error", 400, [
+      { field: "price", message: "Must be a valid non-negative number" },
+    ]);
   }
 
   if (typeof date !== "string" || Number.isNaN(Date.parse(date))) {
-    throw Object.assign(new Error("Invalid event date"), { statusCode: 400 });
+    throw createError("Validation Error", 400, [
+      { field: "date", message: "Invalid event date" },
+    ]);
   }
 
   const result = await pool.query(
     `
      INSERT INTO events (title,description,category,date,location,total_seats,available_seats,price,organizer_id) VALUES
      ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *
-        
-        `,
+    `,
     [
       title,
       description,
@@ -54,6 +56,7 @@ const createEventIntoDB = async (payload: IEvent, creatorId: Number) => {
       creatorId,
     ],
   );
+
   return result.rows[0];
 };
 
@@ -104,11 +107,11 @@ const getEventByIDFromDB = async (id: number) => {
     WHERE e.id = $1;`,
     [id],
   );
+
   if (result.rowCount === 0) {
-    throw Object.assign(new Error("event not found"), {
-      statusCode: 404,
-    });
+    throw createError("Event not found", 404);
   }
+
   return result.rows[0];
 };
 
@@ -118,17 +121,17 @@ const updateEventIntoDB = async (
   userId: number,
 ) => {
   if (!Number.isInteger(id) || id <= 0) {
-    throw Object.assign(new Error("Invalid event ID"), {
-      statusCode: 400,
-    });
+    throw createError("Validation Error", 400, [
+      { field: "id", message: "Must be a positive integer" },
+    ]);
   }
 
   const entries = Object.entries(payload);
 
   if (entries.length === 0) {
-    throw Object.assign(new Error("At least one field is required"), {
-      statusCode: 400,
-    });
+    throw createError("Validation Error", 400, [
+      { field: "payload", message: "At least one field is required" },
+    ]);
   }
 
   const allowedFields = [
@@ -146,9 +149,9 @@ const updateEventIntoDB = async (
 
   entries.forEach(([key, value]) => {
     if (!allowedFields.includes(key)) {
-      throw Object.assign(new Error(`Invalid field: ${key}`), {
-        statusCode: 400,
-      });
+      throw createError("Validation Error", 400, [
+        { field: key, message: "Invalid field" },
+      ]);
     }
 
     fields.push(`${key} = $${fields.length + 1}`);
@@ -161,22 +164,18 @@ const updateEventIntoDB = async (
   );
 
   if (event.rowCount === 0) {
-    throw Object.assign(new Error("Event not found"), {
-      statusCode: 404,
-    });
+    throw createError("Event not found", 404);
   }
 
   if (Number(event.rows[0].organizer_id) !== userId) {
-    throw Object.assign(new Error("You are not allowed to update this event"), {
-      statusCode: 403,
-    });
+    throw createError("You are not allowed to update this event", 403);
   }
 
   if (payload.total_seats !== undefined) {
     if (!Number.isInteger(payload.total_seats) || payload.total_seats <= 0) {
-      throw Object.assign(new Error("Total seats must be a positive integer"), {
-        statusCode: 400,
-      });
+      throw createError("Validation Error", 400, [
+        { field: "total_seats", message: "Must be a positive integer" },
+      ]);
     }
 
     const soldResult = await pool.query(
@@ -191,10 +190,12 @@ const updateEventIntoDB = async (
     const availableSeats = payload.total_seats - sold;
 
     if (availableSeats < 0) {
-      throw Object.assign(
-        new Error("Total seats cannot be less than tickets already sold"),
-        { statusCode: 400 },
-      );
+      throw createError("Validation Error", 400, [
+        {
+          field: "total_seats",
+          message: "Cannot be less than tickets already sold",
+        },
+      ]);
     }
 
     fields.push(`available_seats = $${fields.length + 1}`);
@@ -214,29 +215,27 @@ const updateEventIntoDB = async (
 
   return result.rows[0];
 };
-const deleteEventFromDB = async (
-  id: number,
-  userId: number,
-) => {
+
+const deleteEventFromDB = async (id: number, userId: number) => {
   if (!Number.isInteger(id) || id <= 0) {
-    throw Object.assign(new Error("Invalid event ID"), {
-      statusCode: 400,
-    });
+    throw createError("Validation Error", 400, [
+      { field: "id", message: "Must be a positive integer" },
+    ]);
   }
+
   const event = await pool.query(
     `SELECT organizer_id FROM events WHERE id = $1`,
     [id],
   );
+
   if (event.rowCount === 0) {
-    throw Object.assign(new Error("Event not Found"), {
-      statusCode: 404,
-    });
+    throw createError("Event not found", 404);
   }
+
   if (Number(event.rows[0].organizer_id) !== userId) {
-    throw Object.assign(new Error("You are not allowed to Delete this event"), {
-      statusCode: 403,
-    });
+    throw createError("You are not allowed to delete this event", 403);
   }
+
   const bookingResult = await pool.query(
     `SELECT EXISTS (
        SELECT 1
@@ -247,15 +246,14 @@ const deleteEventFromDB = async (
   );
 
   if (bookingResult.rows[0].has_bookings) {
-    throw Object.assign(
-      new Error("event has confirmed bookings"),
-      { statusCode: 400 },
-    );
+    throw createError("Event has confirmed bookings", 400);
   }
+
   const result = await pool.query(
     `DELETE FROM events WHERE id = $1 RETURNING *`,
     [id],
   );
+
   return result.rows[0];
 };
 
